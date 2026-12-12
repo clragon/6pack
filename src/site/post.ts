@@ -1,24 +1,14 @@
 import { probe } from '../core/diag';
 
-interface RawPost {
-  created_at?: string;
-  flags?: Record<string, boolean>;
-}
-
-export function readPostData(): RawPost | null {
-  const raw = document
-    .getElementById('image-container')
-    ?.getAttribute('data-post');
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as RawPost;
-  } catch {
-    return null;
-  }
+function readContainer(name: string): string | null {
+  return (
+    document.getElementById('image-container')?.getAttribute(`data-${name}`) ??
+    null
+  );
 }
 
 export const isDeleted = probe('deleted', (): boolean => {
-  return readPostData()?.flags?.deleted === true;
+  return (readContainer('flags') ?? '').split(' ').includes('deleted');
 });
 
 export function isPostListing(): boolean {
@@ -26,8 +16,15 @@ export function isPostListing(): boolean {
 }
 
 export function readCreatedAt(): Date | null {
-  const iso = readPostData()?.created_at;
-  if (!iso) return null;
+  const raw = readContainer('created-at');
+  if (!raw) return null;
+  let iso: unknown;
+  try {
+    iso = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof iso !== 'string') return null;
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : date;
 }
