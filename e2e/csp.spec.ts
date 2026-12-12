@@ -92,12 +92,12 @@ test.describe('e621 CSP', () => {
 
       const post = (await fetch('/posts/6565379.json', {
         headers: { Accept: 'application/json' },
-      }).then((res) => res.json())) as { post: { file: { url: string } } };
+      }).then((res) => res.json())) as { files: { original: { url: string } } };
 
       const video = document.createElement('video');
       video.muted = true;
       video.preload = 'auto';
-      const videoRemote = await settle(video, post.post.file.url, 30_000);
+      const videoRemote = await settle(video, post.files.original.url, 30_000);
       const videoError = video.error
         ? `${video.error.code}: ${video.error.message}`
         : '';

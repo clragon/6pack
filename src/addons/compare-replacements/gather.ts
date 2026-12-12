@@ -3,20 +3,11 @@ import type { CompareImage, GatherResult } from './types';
 const VIDEO_EXT = /^(webm|mp4)$/i;
 const INFO = /(\d+)\s*x\s*(\d+)\s+(\w+)\s*\(([^)]+)\)/;
 
-interface PostFile {
-  width: number;
-  height: number;
-  ext: string;
-  size: number;
-  md5: string;
-  url: string | null;
-}
-
 interface PostResponse {
-  post?: {
-    id: number;
-    file?: PostFile;
-    sample?: { has: boolean; url: string | null };
+  files?: {
+    meta: { ext: string; size: number };
+    original: { width: number; height: number; url: string | null };
+    sample: { jpg: string | null };
   };
 }
 
@@ -27,20 +18,20 @@ async function fetchCurrent(postId: number): Promise<CompareImage | null> {
   });
   if (!res.ok) return null;
   const body = (await res.json()) as PostResponse;
-  const file = body.post?.file;
-  if (!file || !file.url) return null;
-  const thumb = body.post?.sample?.url ?? file.url;
+  const files = body.files;
+  const url = files?.original.url;
+  if (!files || !url) return null;
   return {
     key: `post-${postId}`,
     label: 'Current',
-    full: file.url,
-    thumb,
-    width: file.width,
-    height: file.height,
-    ext: file.ext,
-    size: file.size,
+    full: url,
+    thumb: files.sample.jpg ?? url,
+    width: files.original.width,
+    height: files.original.height,
+    ext: files.meta.ext,
+    size: files.meta.size,
     href: `/posts/${postId}`,
-    video: VIDEO_EXT.test(file.ext),
+    video: VIDEO_EXT.test(files.meta.ext),
   };
 }
 
