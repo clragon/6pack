@@ -1,3 +1,5 @@
+import type { BlueskyBlob } from './bluesky';
+import { blobUrl, findServer, isBlueskyServer, readBlob } from './bluesky';
 import { downloadFile, downloadHost, isDownloadable } from './download';
 import {
   addSource,
@@ -9,6 +11,17 @@ import { notifyError, progress } from '../../site/toast';
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+async function downloadBlob(blob: BlueskyBlob): Promise<File> {
+  try {
+    return await downloadFile(blob.url, blob.cid);
+  } catch (error) {
+    const server = await findServer(blob.did);
+    if (!server || isBlueskyServer(server)) throw error;
+    if (server.origin === new URL(blob.url).origin) throw error;
+    return downloadFile(blobUrl(server.href, blob.did, blob.cid), blob.cid);
+  }
 }
 
 export async function convertDirectUrl(): Promise<void> {
@@ -25,7 +38,8 @@ export async function convertDirectUrl(): Promise<void> {
   const status = progress('Downloading image...');
   let file: File;
   try {
-    file = await downloadFile(url);
+    const blob = readBlob(url);
+    file = blob ? await downloadBlob(blob) : await downloadFile(url);
   } catch (error) {
     status.finish(`Download failed: ${message(error)}`);
     return;

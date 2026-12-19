@@ -1,4 +1,7 @@
 import { GM_xmlhttpRequest } from 'vite-plugin-monkey/dist/client';
+import type { GmResponseEvent } from 'vite-plugin-monkey/dist/client';
+
+import { readBlob } from './bluesky';
 
 // GM_xmlhttpRequest reaches only hosts granted by @connect, so this list
 // matches connect in manifest.json and vite.config.ts.
@@ -16,6 +19,10 @@ const ALLOWED_HOSTS = [
   'sofurryfiles.com',
   'weasyl.com',
   'bsky.app',
+  'bsky.social',
+  'host.bsky.network',
+  '8443bac20f1f475b04c034a0d98c7ed9.r2.cloudflarestorage.com',
+  'plc.directory',
   'e621.net',
   'e926.net',
 ];
@@ -29,6 +36,7 @@ export function downloadHost(url: string): string | null {
 }
 
 export function isDownloadable(url: string): boolean {
+  if (readBlob(url)) return true;
   const host = downloadHost(url);
   if (!host) return false;
   return ALLOWED_HOSTS.some(
@@ -45,6 +53,7 @@ export function looksLikeFile(url: string): boolean {
   try {
     const parsed = new URL(url);
     if (FILE_PATH.test(parsed.pathname)) return true;
+    if (readBlob(url)) return true;
     const format = parsed.searchParams.get('format');
     return format != null && FILE_FORMAT.test(format);
   } catch {
@@ -60,7 +69,7 @@ function contentType(blob: Blob, headers: string): string {
   );
 }
 
-function fileName(url: string, type: string): string {
+function urlBase(url: string): string {
   let base = 'upload';
   try {
     const parsed = new URL(url);
@@ -71,33 +80,62 @@ function fileName(url: string, type: string): string {
   } catch {
     // The default name stands, since e621 reads the extension from the bytes.
   }
-  if (!base.includes('.')) {
-    const ext = type.split('/')[1]?.split('+')[0];
-    if (ext) base = `${base}.${ext}`;
-  }
   return base;
 }
 
-export function downloadFile(url: string): Promise<File> {
+function withExtension(base: string, type: string): string {
+  if (base.includes('.')) return base;
+  const ext = type.split('/')[1]?.split('+')[0];
+  return ext ? `${base}.${ext}` : base;
+}
+
+async function failure(res: GmResponseEvent<'blob'>): Promise<Error> {
+  const fallback = `HTTP ${res.status}`;
+  try {
+    const body: unknown = JSON.parse(await res.response.text());
+    const { message, error } = body as { message?: unknown; error?: unknown };
+    const reason = typeof message === 'string' ? message : error;
+    return new Error(typeof reason === 'string' ? reason : fallback);
+  } catch {
+    return new Error(fallback);
+  }
+}
+
+const IDLE_TIMEOUT = 30000;
+
+export function downloadFile(url: string, base?: string): Promise<File> {
   return new Promise((resolve, reject) => {
-    GM_xmlhttpRequest<'blob'>({
+    let idle: number | undefined;
+    let request: { abort(): void } | undefined;
+    const arm = () => {
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        request?.abort();
+        reject(new Error('timed out'));
+      }, IDLE_TIMEOUT);
+    };
+    const settle = () => window.clearTimeout(idle);
+    request = GM_xmlhttpRequest<'blob'>({
       method: 'GET',
       url,
       responseType: 'blob',
-      timeout: 30000,
+      onprogress: arm,
       onload: (res) => {
+        settle();
         if (res.status < 200 || res.status >= 300) {
-          reject(new Error(`HTTP ${res.status}`));
+          void failure(res).then(reject);
           return;
         }
         const blob = res.response;
         const type = contentType(blob, res.responseHeaders);
-        resolve(
-          new File([blob], fileName(res.finalUrl || url, type), { type }),
-        );
+        const name = base ?? urlBase(res.finalUrl || url);
+        resolve(new File([blob], withExtension(name, type), { type }));
       },
-      onerror: () => reject(new Error('network error')),
-      ontimeout: () => reject(new Error('timed out')),
+      onerror: () => {
+        settle();
+        reject(new Error('network error'));
+      },
     });
+    arm();
   });
 }
