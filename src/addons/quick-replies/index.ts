@@ -10,7 +10,7 @@ import {
   ticketContext,
   type ReplyContext,
 } from './context';
-import { insertTemplate } from './insert';
+import { insertTemplate, targetField } from './insert';
 import { openManager } from './manager';
 import { mountStrip } from './strip';
 import { substitute } from './variables';
@@ -23,10 +23,10 @@ const onReplyPage = (): boolean =>
   location.pathname === '/dmails/new';
 
 const activeContext = (): ReplyContext | undefined =>
-  CONTEXTS.find((c) => c.field() !== null);
+  CONTEXTS.find((c) => c.fields().length > 0);
 
 function makeActions(context: ReplyContext): Action[] {
-  const here = (): boolean => context.field() !== null;
+  const here = (): boolean => targetField(context) !== null;
   return [
     {
       id: `${context.id}.replies`,
@@ -46,7 +46,10 @@ function makeActions(context: ReplyContext): Action[] {
         context.store.list().map(({ id, title, body }) => ({
           id: `${context.id}.replies.use:${id}`,
           title: title || '(untitled)',
-          run: () => insertTemplate(context, body),
+          run: () => {
+            const field = targetField(context);
+            if (field) insertTemplate(context, field, body);
+          },
         })),
     },
     {
@@ -69,7 +72,7 @@ function makeActions(context: ReplyContext): Action[] {
       keywords: ['save', 'new', 'add', 'capture'],
       when: here,
       run: () => {
-        const body = context.field()?.value.trim();
+        const body = targetField(context)?.value.trim();
         openManager(context, body || undefined);
       },
     },
@@ -96,11 +99,12 @@ export const quickRepliesAddon: SixpackAddon = {
   actions: CONTEXTS.flatMap(makeActions),
   ticketResponses: provider,
   setup: (ctx) => {
-    let teardown: (() => void) | undefined;
+    let teardowns: (() => void)[] = [];
     ctx.whenReady(() => {
       const context = activeContext();
-      if (context) teardown = mountStrip(context);
+      if (!context) return;
+      teardowns = context.fields().map((field) => mountStrip(context, field));
     });
-    return () => teardown?.();
+    return () => teardowns.forEach((teardown) => teardown());
   },
 };

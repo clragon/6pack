@@ -18,7 +18,13 @@ function useTemplates(context: ReplyContext): Template[] {
   return context.store.list();
 }
 
-function Strip({ context }: { context: ReplyContext }) {
+function Strip({
+  context,
+  field,
+}: {
+  context: ReplyContext;
+  field: HTMLTextAreaElement;
+}) {
   const templates = useTemplates(context);
   const pinned = templates.filter((t) => t.pinned);
   const [expanded, setExpanded] = useState(false);
@@ -44,7 +50,7 @@ function Strip({ context }: { context: ReplyContext }) {
           key={template.id}
           tabIndex={index === 0 ? 0 : -1}
           title="Insert this reply"
-          onClick={() => insertTemplate(context, template.body)}
+          onClick={() => insertTemplate(context, field, template.body)}
         >
           {template.title || '(untitled)'}
         </button>
@@ -73,15 +79,16 @@ function Strip({ context }: { context: ReplyContext }) {
   );
 }
 
-export function mountStrip(context: ReplyContext): () => void {
-  const field = context.field();
-  if (!field) return () => {};
+export function mountStrip(
+  context: ReplyContext,
+  field: HTMLTextAreaElement,
+): () => void {
   const anchor = field.closest('.dtext-formatter') ?? field;
 
   ensureStyles();
   const host = document.createElement('div');
   anchor.insertAdjacentElement('afterend', host);
-  render(<Strip context={context} />, host);
+  render(<Strip context={context} field={field} />, host);
   const untrack = trackField(field);
 
   return () => {

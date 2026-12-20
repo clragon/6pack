@@ -20,8 +20,12 @@ export interface ReplyContext {
   bodyPlaceholder: string;
   store: ReplyStore;
   variables: TemplateVariable[];
-  field: () => HTMLTextAreaElement | null;
+  fields: () => HTMLTextAreaElement[];
 }
+
+const all = (selector: string): HTMLTextAreaElement[] => [
+  ...document.querySelectorAll<HTMLTextAreaElement>(selector),
+];
 
 export const ticketContext: ReplyContext = {
   id: 'ticket',
@@ -32,10 +36,7 @@ export const ticketContext: ReplyContext = {
   bodyPlaceholder: 'Body. Click a variable below to insert it.',
   store: createStore('sp.quick-replies.ticket', seedTicketReplies),
   variables: TICKET_VARIABLES,
-  field: () =>
-    document.querySelector<HTMLTextAreaElement>(
-      "textarea[name='ticket[response]']",
-    ),
+  fields: () => all("textarea[name='ticket[response]']"),
 };
 
 export const appealContext: ReplyContext = {
@@ -47,10 +48,7 @@ export const appealContext: ReplyContext = {
   bodyPlaceholder: 'Body. Click a variable below to insert it.',
   store: createStore('sp.quick-replies.appeal', seedAppealReplies),
   variables: APPEAL_VARIABLES,
-  field: () =>
-    document.querySelector<HTMLTextAreaElement>(
-      "textarea[name='appeal[response]']",
-    ),
+  fields: () => all("textarea[name='appeal[response]']"),
 };
 
 export const dmailContext: ReplyContext = {
@@ -62,8 +60,5 @@ export const dmailContext: ReplyContext = {
   bodyPlaceholder: 'Body. Click a variable below to insert it.',
   store: createStore('sp.quick-replies.dmail', seedDmailReplies),
   variables: DMAIL_VARIABLES,
-  field: () =>
-    document.querySelector<HTMLTextAreaElement>(
-      "form.new_dmail textarea[name='dmail[body]']",
-    ),
+  fields: () => all("form.new_dmail textarea[name='dmail[body]']"),
 };
