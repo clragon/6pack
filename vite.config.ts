@@ -64,8 +64,7 @@ export default defineConfig(({ command, mode }) => {
             'plc.directory',
             'e621.net',
             'e926.net',
-            '127.0.0.1',
-            'localhost',
+            ...(command === 'serve' ? ['127.0.0.1', 'localhost'] : []),
             // GitHub redirects a release download to an asset host, and
             // Tampermonkey checks @connect against the initial and final url.
             'github.com',
