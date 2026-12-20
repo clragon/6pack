@@ -288,10 +288,15 @@ const DISPLAY_RULES: Record<
     return m ? `@${m[1]}/#${m[2]}` : null;
   },
   'reddit.com': (u) => {
-    const sub = u.pathname.match(/^\/r\/([^/]+)/);
-    if (sub) return `r/${sub[1]}`;
-    const user = u.pathname.match(/^\/(?:u|user)\/([^/]+)/);
-    return user ? `u/${user[1]}` : null;
+    const match = u.pathname.match(
+      /\/(?:comments|gallery)\/([a-z0-9]+)(?:\/([^/]+))?/i,
+    );
+    const post = match && (match[2] ?? `#${match[1]}`);
+    const sub = u.pathname.match(/^\/r\/([^/]+)/)?.[1];
+    const user = u.pathname.match(/^\/(?:u|user)\/([^/]+)/)?.[1];
+    const owner = sub ? `r/${sub}` : user ? `u/${user}` : null;
+    if (owner && post) return `${owner}/${post}`;
+    return owner ?? post;
   },
   'instagram.com': (u) => idIn(u.pathname, /\/(?:p|reel)\/([^/]+)/),
   'aryion.com': (u) => idIn(u.pathname, /\/g4\/view\/(\d+)/),
