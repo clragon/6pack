@@ -61,7 +61,12 @@ function makeActions(context: ReplyContext): Action[] {
       title: context.manageTitle,
       description: 'Edit, pin, import, or export your saved templates',
       keywords: ['manage', 'edit', 'new', 'pin', 'import', 'export'],
-      when: here,
+      get hidden() {
+        return !here();
+      },
+      get weight() {
+        return here() ? 0 : -1;
+      },
       run: () => openManager(context),
     },
     {

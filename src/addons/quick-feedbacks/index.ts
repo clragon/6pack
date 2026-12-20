@@ -22,7 +22,12 @@ const manageTemplates: Action = {
     'reason',
     'pin',
   ],
-  when: onForm,
+  get hidden() {
+    return !onForm();
+  },
+  get weight() {
+    return onForm() ? 0 : -1;
+  },
   run: () => openTemplateManager(),
 };
 
