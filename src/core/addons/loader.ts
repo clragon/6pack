@@ -1,4 +1,5 @@
 import {
+  GM_addElement,
   GM_xmlhttpRequest,
   unsafeWindow,
 } from 'vite-plugin-monkey/dist/client';
@@ -45,13 +46,55 @@ function fetchCode(file: string): Promise<string> {
   });
 }
 
+type AddonBody = (
+  page: typeof unsafeWindow,
+  request: typeof GM_xmlhttpRequest,
+) => void;
+
 function runCode(code: string): void {
-  // A Function body resolves free names on the global object and not in the
-  // userscript manager's grant closure, so the grants pass in as parameters.
-  new Function('unsafeWindow', 'GM_xmlhttpRequest', code)(
-    unsafeWindow,
-    GM_xmlhttpRequest,
-  );
+  let body: AddonBody;
+  try {
+    // A Function body resolves free names on the global object and not in the
+    // userscript manager's grant closure, so the grants pass in as parameters.
+    body = new Function('unsafeWindow', 'GM_xmlhttpRequest', code) as AddonBody;
+  } catch (error) {
+    if (error instanceof Error && error.name === 'EvalError') {
+      injectCode(code);
+      return;
+    }
+    throw error;
+  }
+  body(unsafeWindow, GM_xmlhttpRequest);
+}
+
+function injectCode(code: string): void {
+  const key = `sixpack-addon-${crypto.randomUUID()}`;
+  const page = unsafeWindow as unknown as Record<string, unknown>;
+  let ran = false;
+  let thrown: unknown;
+  page[key] = (body: AddonBody) => {
+    ran = true;
+    try {
+      body(unsafeWindow, GM_xmlhttpRequest);
+    } catch (error) {
+      thrown = error;
+    }
+  };
+  let scriptError: string | undefined;
+  const onError = (event: ErrorEvent) => {
+    scriptError = event.message;
+  };
+  unsafeWindow.addEventListener('error', onError);
+  try {
+    GM_addElement('script', {
+      textContent: `window[${JSON.stringify(key)}](function (unsafeWindow, GM_xmlhttpRequest) {\n${code}\n});`,
+    }).remove();
+  } finally {
+    unsafeWindow.removeEventListener('error', onError);
+    delete page[key];
+  }
+  if (thrown !== undefined) throw thrown;
+  if (!ran) throw new Error(scriptError ?? 'blocked by the page');
 }
 
 export function loadAddon(
