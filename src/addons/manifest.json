@@ -80,7 +80,7 @@
     {
       "id": "hover-zoom",
       "name": "Hover Zoom",
-      "description": "Hold shift over a thumbnail to see the post itself",
+      "description": "Hold shift over a thumbnail or post link to see the post itself",
       "entry": "src/addons/hover-zoom/entry.ts"
     }
   ]
