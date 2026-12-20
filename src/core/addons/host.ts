@@ -24,7 +24,12 @@ export class AddonHost {
   constructor(
     private readonly registry: ActionRegistry,
     private readonly page: PageContext,
+    private readonly onFailure: (id: string, reason: string) => void,
   ) {}
+
+  has(id: string): boolean {
+    return this.loaded.has(id);
+  }
 
   register(addon: SixpackAddon): void {
     if (this.loaded.has(addon.id)) {
@@ -56,6 +61,10 @@ export class AddonHost {
       log.info(`addon ${addon.id} loaded`);
     } catch (error) {
       log.error(`addon ${addon.id} failed to load: ${describe(error)}`);
+      this.onFailure(
+        addon.id,
+        error instanceof Error ? error.message : String(error),
+      );
     }
   }
 

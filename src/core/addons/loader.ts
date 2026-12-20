@@ -100,15 +100,20 @@ function injectCode(code: string): void {
 export function loadAddon(
   id: string,
   file: string,
+  registered: () => boolean,
   onFailure: (reason: string) => void,
 ): void {
+  const run = (code: string) => {
+    runCode(code);
+    if (!registered()) throw new Error('did not register');
+  };
   evictOtherBases();
   const cached = import.meta.env.DEV
     ? null
     : readJson<string | null>(cacheKey(file), null);
   if (cached) {
     try {
-      runCode(cached);
+      run(cached);
     } catch (error) {
       const reason = describe(error);
       log.error(`addon ${id} cached run failed: ${reason}`);
@@ -120,7 +125,7 @@ export function loadAddon(
   void fetchCode(file)
     .then((code) => {
       writeJson(cacheKey(file), code);
-      runCode(code);
+      run(code);
     })
     .catch((error: unknown) => {
       const reason = describe(error);

@@ -13,7 +13,9 @@ class AddonManager {
   private readonly failures = new Map<string, string>();
 
   init(registry: ActionRegistry, page: PageContext): void {
-    this.host = new AddonHost(registry, page);
+    this.host = new AddonHost(registry, page, (id, reason) =>
+      this.failures.set(id, reason),
+    );
     this.host.publish();
     for (const addon of ESSENTIAL) this.host.register(addon);
     for (const entry of CATALOG) if (isEnabled(entry.id)) this.load(entry);
@@ -52,8 +54,11 @@ class AddonManager {
       return;
     }
     if (entry.file) {
-      loadAddon(entry.id, entry.file, (reason) =>
-        this.failures.set(entry.id, reason),
+      loadAddon(
+        entry.id,
+        entry.file,
+        () => this.host?.has(entry.id) ?? false,
+        (reason) => this.failures.set(entry.id, reason),
       );
     } else {
       const reason = 'no artifact';
