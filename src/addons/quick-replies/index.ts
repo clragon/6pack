@@ -10,6 +10,7 @@ import {
   ticketContext,
   type ReplyContext,
 } from './context';
+import { insertTemplate } from './insert';
 import { openManager } from './manager';
 import { mountStrip } from './strip';
 import { substitute } from './variables';
@@ -23,14 +24,6 @@ const onReplyPage = (): boolean =>
 
 const activeContext = (): ReplyContext | undefined =>
   CONTEXTS.find((c) => c.field() !== null);
-
-function insertTemplate(context: ReplyContext, body: string): void {
-  const field = context.field();
-  if (!field) return;
-  field.value = substitute(body, context.variables);
-  field.dispatchEvent(new Event('input', { bubbles: true }));
-  field.focus();
-}
 
 function makeActions(context: ReplyContext): Action[] {
   const here = (): boolean => context.field() !== null;

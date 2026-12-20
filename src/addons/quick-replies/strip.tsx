@@ -4,10 +4,10 @@ import { ChevronDown, ChevronUp, Flame } from 'lucide-preact';
 
 import { rove } from '../../core/palette/rove';
 import type { ReplyContext } from './context';
+import { insertTemplate, trackField } from './insert';
 import { openManager } from './manager';
 import { type Template } from './store';
 import { ensureStyles } from './styles';
-import { substitute } from './variables';
 
 function useTemplates(context: ReplyContext): Template[] {
   const [, force] = useState(0);
@@ -24,14 +24,6 @@ function Strip({ context }: { context: ReplyContext }) {
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? templates : pinned;
   const stripRef = useRef<HTMLDivElement>(null);
-
-  const insert = (body: string): void => {
-    const field = context.field();
-    if (!field) return;
-    field.value = substitute(body, context.variables);
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    field.focus();
-  };
 
   return (
     <div
@@ -52,7 +44,7 @@ function Strip({ context }: { context: ReplyContext }) {
           key={template.id}
           tabIndex={index === 0 ? 0 : -1}
           title="Insert this reply"
-          onClick={() => insert(template.body)}
+          onClick={() => insertTemplate(context, template.body)}
         >
           {template.title || '(untitled)'}
         </button>
@@ -83,15 +75,17 @@ function Strip({ context }: { context: ReplyContext }) {
 
 export function mountStrip(context: ReplyContext): () => void {
   const field = context.field();
-  const anchor = field?.closest('.dtext-formatter') ?? field;
-  if (!anchor) return () => {};
+  if (!field) return () => {};
+  const anchor = field.closest('.dtext-formatter') ?? field;
 
   ensureStyles();
   const host = document.createElement('div');
   anchor.insertAdjacentElement('afterend', host);
   render(<Strip context={context} />, host);
+  const untrack = trackField(field);
 
   return () => {
+    untrack();
     render(null, host);
     host.remove();
   };
