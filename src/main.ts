@@ -16,7 +16,6 @@ import { allActions } from './actions';
 import { welcomeIfUnseen } from './actions/welcome';
 
 const page = detectContext();
-record('page', page);
 
 const registry = new ActionRegistry();
 registry.register(...allActions);
@@ -24,6 +23,7 @@ registry.register(...allActions);
 addons.init(registry, page);
 
 whenReady(() => {
+  record('page', page);
   void loadCurrentUser().then((user) => {
     record('user', user ? `${user.name} #${user.id}` : 'anonymous');
     if (user) record('level', `${user.levelString} (${user.level})`);
