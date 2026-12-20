@@ -88,3 +88,7 @@ const DMAIL_SEEDS: Template[] = [
 export function seedDmailReplies(): Template[] {
   return DMAIL_SEEDS.map((t) => ({ ...t }));
 }
+
+export function seedForumReplies(): Template[] {
+  return [];
+}

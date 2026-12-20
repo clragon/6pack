@@ -7,6 +7,7 @@ import type {
 import {
   appealContext,
   dmailContext,
+  forumContext,
   ticketContext,
   type ReplyContext,
 } from './context';
@@ -15,12 +16,13 @@ import { openManager } from './manager';
 import { mountStrip } from './strip';
 import { substitute } from './variables';
 
-const CONTEXTS = [ticketContext, appealContext, dmailContext];
+const CONTEXTS = [ticketContext, appealContext, dmailContext, forumContext];
 
 const onReplyPage = (): boolean =>
   /^\/tickets\/\d+/.test(location.pathname) ||
   /^\/appeals\/\d+/.test(location.pathname) ||
-  location.pathname === '/dmails/new';
+  location.pathname === '/dmails/new' ||
+  /^\/forum_(topics|posts)\//.test(location.pathname);
 
 const activeContext = (): ReplyContext | undefined =>
   CONTEXTS.find((c) => c.fields().length > 0);
@@ -94,7 +96,7 @@ const provider: TicketResponseProvider = {
 export const quickRepliesAddon: SixpackAddon = {
   id: 'quick-replies',
   name: 'Quick Replies',
-  description: 'Saved replies for tickets, appeals and dmails.',
+  description: 'Saved replies for tickets, appeals, dmails and forums.',
   when: onReplyPage,
   actions: CONTEXTS.flatMap(makeActions),
   ticketResponses: provider,
@@ -103,6 +105,7 @@ export const quickRepliesAddon: SixpackAddon = {
     ctx.whenReady(() => {
       const context = activeContext();
       if (!context) return;
+      context.prepare?.();
       teardowns = context.fields().map((field) => mountStrip(context, field));
     });
     return () => teardowns.forEach((teardown) => teardown());

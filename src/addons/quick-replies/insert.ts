@@ -59,7 +59,7 @@ export function insertTemplate(
   body: string,
 ): void {
   const { start, end, prefix } = target(field);
-  const text = prefix + substitute(body, context.variables);
+  const text = prefix + substitute(body, context.variables, { field, start });
   field.value = field.value.slice(0, start) + text + field.value.slice(end);
   field.selectionStart = field.selectionEnd = start + text.length;
   shadows.set(field, {
