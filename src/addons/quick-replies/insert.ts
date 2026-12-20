@@ -13,6 +13,12 @@ export function trackField(field: HTMLTextAreaElement): () => void {
   return () => field.removeEventListener('focus', mark);
 }
 
+function blankLineBefore(value: string): string {
+  if (!value) return '';
+  const newlines = value.length - value.replace(/\n+$/, '').length;
+  return '\n'.repeat(Math.max(0, 2 - newlines));
+}
+
 type Target = { start: number; end: number; prefix: string };
 
 function target(field: HTMLTextAreaElement): Target {
@@ -25,8 +31,11 @@ function target(field: HTMLTextAreaElement): Target {
     return { start: shadow.start, end: shadow.end, prefix: '' };
   if (!touched.has(field)) {
     const { value } = field;
-    const prefix = value && !value.endsWith('\n') ? '\n' : '';
-    return { start: value.length, end: value.length, prefix };
+    return {
+      start: value.length,
+      end: value.length,
+      prefix: blankLineBefore(value),
+    };
   }
   return { start: field.selectionStart, end: field.selectionEnd, prefix: '' };
 }
